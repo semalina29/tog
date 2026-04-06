@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Финансовый калькулятор — Бизнес-школа Жданова</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #C0392B;
+    --red-bright: #E74C3C;
+    --red-dim: rgba(192,57,43,0.15);
+    --bg: #0D0D0D;
+    --bg2: #141414;
+    --bg3: #1A1A1A;
+    --bg4: #222222;
+    --border: rgba(255,255,255,0.07);
+    --text: #F0F0F0;
+    --text-dim: #888;
+    --text-muted: #555;
+    --green: #27AE60;
+    --green-dim: rgba(39,174,96,0.12);
+    --yellow: #F39C12;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Montserrat', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  .header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 40px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .header-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--text); }
+  .header-logo span { color: var(--red); }
+  .header-progress { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+  .progress-bar-wrap { width: 160px; height: 3px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--red); border-radius: 2px; transition: width 0.5s ease; }
+
+  .hero { padding: 80px 40px 60px; max-width: 900px; margin: 0 auto; }
+  .hero-label { display: inline-block; background: var(--red-dim); border: 1px solid var(--red); color: var(--red-bright); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; padding: 6px 14px; border-radius: 2px; margin-bottom: 28px; }
+  .hero h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(42px, 6vw, 72px); line-height: 1.0; letter-spacing: 2px; margin-bottom: 20px; }
+  .hero h1 span { color: var(--red); }
+  .hero-sub { font-size: 16px; color: var(--text-dim); line-height: 1.7; max-width: 620px; font-weight: 500; }
+  .hero-sub strong { color: var(--text); }
+
+  .total-bar { background: var(--bg2); border: 1px solid var(--border); border-top: 3px solid var(--red); padding: 24px 40px; position: sticky; top: 64px; z-index: 90; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .total-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+  .total-amount { font-family: 'Bebas Neue', sans-serif; font-size: 40px; letter-spacing: 2px; color: var(--red-bright); transition: all 0.4s ease; line-height: 1; }
+  .total-amount.zero { color: var(--text-muted); }
+  .total-right { text-align: right; }
+  .total-monthly { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  .total-monthly strong { color: var(--yellow); }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 40px 40px 120px; }
+
+  .block { background: var(--bg2); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 20px; overflow: hidden; transition: border-color 0.3s; }
+  .block.active { border-color: rgba(192,57,43,0.4); }
+  .block.completed { border-color: rgba(39,174,96,0.3); }
+  .block-header { padding: 24px 28px; cursor: pointer; display: flex; align-items: center; gap: 20px; user-select: none; transition: background 0.2s; }
+  .block-header:hover { background: var(--bg3); }
+  .block-num { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--text-dim); flex-shrink: 0; transition: all 0.3s; }
+  .block.active .block-num { border-color: var(--red); color: var(--red-bright); background: var(--red-dim); }
+  .block.completed .block-num { border-color: var(--green); background: var(--green-dim); color: var(--green); }
+  .block-title-wrap { flex: 1; }
+  .block-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; line-height: 1.2; }
+  .block-subtitle { font-size: 12px; color: var(--text-dim); margin-top: 3px; font-weight: 500; }
+  .block-result { font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 700; color: var(--red-bright); text-align: right; flex-shrink: 0; min-width: 140px; }
+  .block-result.zero { color: var(--text-muted); font-size: 14px; }
+  .block-chevron { width: 20px; height: 20px; flex-shrink: 0; color: var(--text-muted); transition: transform 0.3s; }
+  .block.active .block-chevron { transform: rotate(180deg); color: var(--red); }
+
+  .block-body { display: none; padding: 0 28px 28px; border-top: 1px solid var(--border); }
+  .block.active .block-body { display: block; }
+  .block-question { background: var(--bg3); border-left: 3px solid var(--red); padding: 14px 18px; margin: 20px 0; font-size: 13px; color: var(--text-dim); line-height: 1.6; font-style: italic; }
+
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .input-grid.single { grid-template-columns: 1fr; }
+  .input-grid.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .input-grid.quad { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); }
+  .field-wrap { position: relative; display: flex; align-items: center; }
+  .field input[type="text"], .field input[type="number"] { width: 100%; background: var(--bg4); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: 15px; padding: 12px 50px 12px 16px; outline: none; transition: border-color 0.2s; }
+  .field input:focus { border-color: var(--red); }
+  .field input::-webkit-inner-spin-button, .field input::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .field-unit { position: absolute; right: 14px; font-size: 11px; color: var(--text-muted); font-weight: 600; pointer-events: none; }
+
+  .field select { width: 100%; background: var(--bg4); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-family: 'Montserrat', sans-serif; font-size: 13px; padding: 12px 16px; outline: none; cursor: pointer; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+  .field select:focus { border-color: var(--red); }
+  .field select option { background: var(--bg4); color: var(--text); }
+
+  .slider-field { display: flex; flex-direction: column; gap: 10px; }
+  .slider-field label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); }
+  .slider-row { display: flex; align-items: center; gap: 16px; }
+  input[type="range"] { -webkit-appearance: none; flex: 1; height: 3px; background: var(--bg4); border-radius: 2px; outline: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--red); cursor: pointer; border: 2px solid var(--bg); box-shadow: 0 0 0 2px var(--red-dim); }
+  .slider-val { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; color: var(--text); min-width: 52px; text-align: right; }
+
+  .result-box { background: var(--bg3); border: 1px solid var(--border); border-radius: 3px; padding: 20px 22px; display: flex; align-items: flex-start; gap: 18px; margin-top: 8px; }
+  .result-box-icon { font-size: 28px; flex-shrink: 0; margin-top: 2px; }
+  .result-box-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .result-box-amount { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 1px; color: var(--red-bright); line-height: 1; margin-bottom: 8px; }
+  .result-box-explain { font-size: 12px; color: var(--text-dim); line-height: 1.7; font-style: italic; }
+  .result-box-explain strong { color: var(--text); font-style: normal; }
+
+  .marginal-helper { background: var(--bg4); border: 1px dashed rgba(255,255,255,0.1); border-radius: 3px; padding: 16px 18px; margin: 12px 0 16px; }
+  .marginal-helper-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+  .marginal-result { font-size: 13px; color: var(--text-dim); margin-top: 8px; }
+  .marginal-result strong { color: var(--yellow); font-family: 'JetBrains Mono', monospace; }
+
+  .tax-options { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  .tax-opt { padding: 9px 16px; border: 1px solid var(--border); border-radius: 3px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px; background: var(--bg4); color: var(--text-dim); }
+  .tax-opt:hover { border-color: var(--red); color: var(--text); }
+  .tax-opt.selected { background: var(--red-dim); border-color: var(--red); color: var(--red-bright); }
+  .tax-info { background: var(--bg3); border: 1px solid var(--border); border-radius: 3px; padding: 14px 16px; margin: 12px 0; font-size: 12px; color: var(--text-dim); line-height: 1.7; display: none; }
+  .tax-info.visible { display: block; }
+  .tax-info strong { color: var(--green); }
+
+  /* Tax comparison table */
+  .tax-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  .tax-table th { background: var(--bg4); color: var(--text-dim); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 10px 12px; text-align: right; border: 1px solid var(--border); }
+  .tax-table th:first-child { text-align: left; }
+  .tax-table td { padding: 10px 12px; border: 1px solid var(--border); text-align: right; color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .tax-table td:first-child { text-align: left; font-family: 'Montserrat', sans-serif; font-size: 12px; color: var(--text-dim); }
+  .tax-table tr.total-row td { font-weight: 700; color: var(--text); border-top: 2px solid var(--red); }
+  .tax-table tr.highlight-row td { font-weight: 700; color: var(--red-bright); background: var(--red-dim); }
+  .tax-table .best { color: var(--green); font-weight: 700; }
+
+  .next-btn { display: inline-flex; align-items: center; gap: 10px; background: var(--red); color: #fff; border: none; border-radius: 3px; padding: 14px 28px; font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; margin-top: 20px; }
+  .next-btn:hover { background: var(--red-bright); transform: translateY(-1px); }
+  .next-btn svg { width: 16px; height: 16px; }
+
+  .final-result { display: none; background: var(--bg2); border: 1px solid var(--border); border-top: 4px solid var(--red); border-radius: 4px; padding: 40px; margin-top: 30px; position: relative; overflow: hidden; }
+  .final-result::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at top right, rgba(192,57,43,0.05) 0%, transparent 60%); pointer-events: none; }
+  .final-result.visible { display: block; animation: fadeInUp 0.5s ease; }
+  .final-label { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--red); margin-bottom: 16px; }
+  .final-big { font-family: 'Bebas Neue', sans-serif; font-size: clamp(52px, 8vw, 88px); letter-spacing: 2px; color: var(--red-bright); line-height: 1; margin-bottom: 6px; }
+  .final-year { font-family: 'JetBrains Mono', monospace; font-size: 16px; color: var(--text-dim); margin-bottom: 32px; }
+  .final-year strong { color: var(--yellow); }
+
+  .breakdown { display: flex; flex-direction: column; gap: 8px; margin-bottom: 36px; }
+  .breakdown-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg3); border-radius: 3px; border: 1px solid var(--border); }
+  .breakdown-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+  .breakdown-dot.zero { background: var(--text-muted); }
+  .breakdown-name { flex: 1; font-size: 13px; color: var(--text-dim); font-weight: 500; }
+  .breakdown-val { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--text); }
+  .breakdown-val.zero { color: var(--text-muted); }
+  .breakdown-bar-wrap { width: 80px; height: 3px; background: var(--bg4); border-radius: 2px; overflow: hidden; }
+  .breakdown-bar { height: 100%; background: var(--red); border-radius: 2px; transition: width 0.6s ease; }
+
+  .masterclass-block { background: var(--bg3); border: 1px solid rgba(192,57,43,0.4); border-radius: 4px; padding: 36px; margin-top: 20px; position: relative; overflow: hidden; }
+  .masterclass-block::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--red), var(--red-bright), transparent); }
+  .masterclass-text { font-size: 15px; color: var(--text-dim); line-height: 1.85; margin-bottom: 28px; }
+  .masterclass-text strong { color: var(--text); }
+  .masterclass-price { display: inline-block; background: var(--red-dim); border: 1px solid var(--red); border-radius: 3px; padding: 6px 14px; font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; color: var(--red-bright); margin-bottom: 24px; }
+  .masterclass-cta-btn { display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--red); color: #fff; border: none; border-radius: 3px; padding: 20px 40px; font-family: 'Montserrat', sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; text-decoration: none; width: 100%; margin-bottom: 12px; }
+  .masterclass-cta-btn:hover { background: var(--red-bright); transform: translateY(-2px); box-shadow: 0 10px 30px rgba(192,57,43,0.35); }
+  .masterclass-urgency { font-size: 12px; color: var(--text-muted); text-align: center; letter-spacing: 0.5px; margin-top: 4px; }
+
+  .dontknow-btn { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: 1px dashed var(--text-muted); border-radius: 3px; padding: 10px 18px; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: all 0.2s; margin-top: 12px; letter-spacing: 0.5px; }
+  .dontknow-btn:hover { border-color: var(--yellow); color: var(--yellow); }
+  .dontknow-btn.active { border-color: var(--yellow); color: var(--yellow); background: rgba(243,156,18,0.07); }
+  .dontknow-alert { display: none; margin-top: 14px; background: rgba(243,156,18,0.08); border: 1px solid rgba(243,156,18,0.3); border-left: 3px solid var(--yellow); border-radius: 3px; padding: 16px 18px; font-size: 13px; color: var(--yellow); line-height: 1.7; font-weight: 600; }
+  .dontknow-alert.visible { display: block; }
+
+  @media (max-width: 640px) {
+    .header { padding: 0 20px; }
+    .hero { padding: 50px 20px 40px; }
+    .total-bar { padding: 16px 20px; }
+    .container { padding: 24px 20px 80px; }
+    .block-header { padding: 18px 20px; }
+    .block-body { padding: 0 20px 20px; }
+    .input-grid, .input-grid.triple, .input-grid.quad { grid-template-columns: 1fr; }
+    .final-result { padding: 28px 20px; }
+    .masterclass-block { padding: 24px 20px; }
+    .tax-table { font-size: 11px; }
+    .tax-table th, .tax-table td { padding: 6px 8px; }
+  }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .final-result.visible { animation: fadeInUp 0.5s ease; }
+  .block { animation: fadeInUp 0.3s ease; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-logo">БИЗНЕС-ШКОЛА <span>СЕРГЕЯ ЖДАНОВА</span></div>
+  <div class="header-progress">
+    <span id="progressText">0 / 6</span>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-label">Финансовый калькулятор · Бизнес-школа Сергея Жданова</div>
+  <h1>УЗНАЙ, СКОЛЬКО<br>ДЕНЕГ ТВОЙ БИЗНЕС<br><span>ТЕРЯЕТ ПРЯМО СЕЙЧАС</span></h1>
+  <p class="hero-sub">
+    Внеси свои цифры в 6 блоков. <strong>Никаких правильных ответов — только твои реальные данные.</strong><br>
+    Чем честнее цифры — тем точнее результат.
+  </p>
+</div>
+
+<div class="total-bar">
+  <div>
+    <div class="total-label">Потери в месяц</div>
+    <div class="total-amount zero" id="totalAmount">— ₽</div>
+  </div>
+  <div class="total-right">
+    <div class="total-label">В год</div>
+    <div class="total-monthly">≈ <strong id="totalYear">— ₽</strong></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- BLOCK 1: КОМАНДА -->
+  <div class="block" id="block1" onclick="toggleBlock(1)">
+    <div class="block-header">
+      <div class="block-num">1</div>
+      <div class="block-title-wrap">
+        <div class="block-title">Эффективность команды</div>
+        <div class="block-subtitle">Где «проедаются» деньги на сотрудниках</div>
+      </div>
+      <div class="block-result zero" id="result1">не заполнен</div>
+      <svg class="block-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </div>
+    <div class="block-body" onclick="event.stopPropagation()">
+      <div class="block-question">
+        Есть ли у тебя регламенты и KPI, где чётко прописаны инструкции по работе сотрудников?
+        Если нет — ты платишь за процесс, а не за результат.
+      </div>
+      <div class="input-grid single" style="margin-bottom:8px">
+        <div class="field">
+          <label>ФОТ сотрудников в месяц (суммарно все зарплаты)</label>
+          <div class="field-wrap">
+            <input type="text" id="fot" placeholder="500 000" oninput="formatInput(this); calcBlock1()">
+            <span class="field-unit">₽</span>
+          </div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--text-dim);margin-bottom:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;">Как организована работа сотрудников?</div>
+      <div class="tax-options" id="teamOptions" style="margin-bottom:4px">
+        <div class="tax-opt" onclick="selectTeamMode(0, this)">Есть KPI и регламенты — все знают, что и как делать</div>
+        <div class="tax-opt" onclick="selectTeamMode(10, this)">Есть частичные инструкции, но много «договорились на словах»</div>
+        <div class="tax-opt" onclick="selectTeamMode(20, this)">Задачи ставятся устно, KPI нет, сотрудники сами разбираются</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:16px;line-height:1.6">
+        Без чётких регламентов сотрудники тратят до 2 часов в день на уточнения, переделки, задачи теряются. Ты платишь за это время как за рабочее.
+      </div>
+      <div class="result-box" id="resultBox1" style="display:none">
+        <div class="result-box-icon">💸</div>
+        <div>
+          <div class="result-box-label">Потери на команду в месяц</div>
+          <div class="result-box-amount" id="resAmount1">0 ₽</div>
+          <div class="result-box-explain" id="resExplain1"></div>
+        </div>
+      </div>
+      <button class="dontknow-btn" id="dk1" onclick="toggleDontKnow(1)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Не знаю эту статью расхода
+      </button>
+      <div class="dontknow-alert" id="dka1">Если ты не знаешь, сколько теряешь на команде — ты уже теряешь больше, чем думаешь. Мы посчитали за тебя среднее по рынку.</div>
+      <button class="next-btn" onclick="completeBlock(1)" style="margin-top:16px">Понятно, дальше <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </div>
+  </div>
+
+  <!-- BLOCK 2: ПРОДАЖИ -->
+  <div class="block" id="block2" onclick="toggleBlock(2)">
+    <div class="block-header">
+      <div class="block-num">2</div>
+      <div class="block-title-wrap">
+        <div class="block-title">Продажи и маркетинг</div>
+        <div class="block-subtitle">Где «дырявое ведро» в рекламном бюджете</div>
+      </div>
+      <div class="block-result zero" id="result2">не заполнен</div>
+      <svg class="block-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </div>
+    <div class="block-body" onclick="event.stopPropagation()">
+      <div class="block-question">
+        А знаете ли вы, сколько лидов вы теряете? Ты платишь за рекламу — за каждую заявку. Но часть из них просто «сгорает»: не перезвонили вовремя, менеджер не взял трубку, сообщение зависло без ответа. Это люди, которые уже хотели купить, но ушли к конкурентам.
+      </div>
+
+      <div class="marginal-helper">
+        <div class="marginal-helper-label">Сначала посчитаем твою маржинальность</div>
+        <div class="input-grid">
+          <div class="field">
+            <label>Цена продажи (средний чек)</label>
+            <div class="field-wrap">
+              <input type="text" id="price" placeholder="3 000" oninput="formatInput(this); calcMarginal()">
+              <span class="field-unit">₽</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Себестоимость</label>
+            <div class="field-wrap">
+              <input type="text" id="cost" placeholder="2 000" oninput="formatInput(this); calcMarginal()">
+              <span class="field-unit">₽</span>
+            </div>
+          </div>
+        </div>
+        <div class="marginal-result">Маржинальность: <strong id="marginalVal">— %</strong></div>
+      </div>
+
+      <div class="input-grid triple">
+        <div class="field">
+          <label>Рекламный бюджет / мес</label>
+          <div class="field-wrap">
+            <input type="text" id="adBudget" placeholder="500 000" oninput="formatInput(this); calcBlock2()">
+            <span class="field-unit">₽</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Заявок / обращений в месяц (всего)</label>
+          <div class="field-wrap">
+            <input type="text" id="totalLeads" placeholder="100" oninput="formatInput(this); calcBlock2()">
+            <span class="field-unit">шт</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Сколько из них вы предположительно потеряли из-за долгого ответа?</label>
+          <div class="field-wrap">
+            <input type="text" id="lostLeads" placeholder="30" oninput="formatInput(this); calcBlock2()">
+            <span class="field-unit">шт</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-box" id="resultBox2" style="display:none">
+        <div class="result-box-icon">🎯</div>
+        <div>
+          <div class="result-box-label">Потери в продажах в месяц</div>
+          <div class="result-box-amount" id="resAmount2">0 ₽</div>
+          <div class="result-box-explain" id="resExplain2"></div>
+        </div>
+      </div>
+      <button class="dontknow-btn" id="dk2" onclick="toggleDontKnow(2)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Не знаю эту статью расхода
+      </button>
+      <div class="dontknow-alert" id="dka2">Если ты не знаешь, сколько лидов теряешь — ты уже теряешь больше, чем думаешь. Мы посчитали за тебя среднее по рынку.</div>
+      <button class="next-btn" onclick="completeBlock(2)" style="margin-top:16px">Понятно, дальше <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </div>
+  </div>
+
+  <!-- BLOCK 3: ФИНУЧЁТ -->
+  <div class="block" id="block3" onclick="toggleBlock(3)">
+    <div class="block-header">
+      <div class="block-num">3</div>
+      <div class="block-title-wrap">
+        <div class="block-title">Финансовый учёт</div>
+        <div class="block-subtitle">Скрытые дыры: дебиторка и неликвид</div>
+      </div>
+      <div class="block-result zero" id="result3">не заполнен</div>
+      <svg class="block-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </div>
+    <div class="block-body" onclick="event.stopPropagation()">
+      <div class="block-question">Деньги могут быть «живые» — те, что работают и приносят прибыль. А могут быть «замороженные» — те, что просто лежат и обесцениваются. Два главных места заморозки в бизнесе: долги клиентов и товар, который не продаётся.</div>
+      <div class="input-grid triple">
+        <div class="field">
+          <label>Просроченные долги</label>
+          <div class="field-wrap">
+            <input type="text" id="debitorka" placeholder="1 800 000" oninput="formatInput(this); calcBlock3()">
+            <span class="field-unit">₽</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Товар на складе, который не продаётся > 2 мес</label>
+          <div class="field-wrap">
+            <input type="text" id="nelikuid" placeholder="200 000" oninput="formatInput(this); calcBlock3()">
+            <span class="field-unit">₽</span>
+          </div>
+        </div>
+        <div class="slider-field">
+          <label>% годовых (депозит сейчас ~15–20%)</label>
+          <div class="slider-row">
+            <input type="range" id="depositRate" min="5" max="25" value="15" oninput="updateSlider('depositRate','depositRateVal','%'); calcBlock3()">
+            <div class="slider-val" id="depositRateVal">15%</div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Это упущенный доход — деньги лежат, а не работают</div>
+        </div>
+      </div>
+      <div class="result-box" id="resultBox3" style="display:none">
+        <div class="result-box-icon">❄️</div>
+        <div>
+          <div class="result-box-label">Замороженные деньги теряют в месяц</div>
+          <div class="result-box-amount" id="resAmount3">0 ₽</div>
+          <div class="result-box-explain" id="resExplain3"></div>
+        </div>
+      </div>
+      <button class="dontknow-btn" id="dk3" onclick="toggleDontKnow(3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Не знаю эту статью расхода</button>
+      <div class="dontknow-alert" id="dka3">Если ты не знаешь, сколько денег заморожено — ты уже теряешь больше, чем думаешь. Мы посчитали за тебя среднее по рынку.</div>
+      <button class="next-btn" onclick="completeBlock(3)" style="margin-top:16px">Понятно, дальше <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </div>
+  </div>
+
+  <!-- BLOCK 4: БАНК -->
+  <div class="block" id="block4" onclick="toggleBlock(4)">
+    <div class="block-header">
+      <div class="block-num">4</div>
+      <div class="block-title-wrap">
+        <div class="block-title">Банк и эквайринг</div>
+        <div class="block-subtitle">Мелкий %, который в год превращается в огромную сумму</div>
+      </div>
+      <div class="block-result zero" id="result4">не заполнен</div>
+      <svg class="block-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </div>
+    <div class="block-body" onclick="event.stopPropagation()">
+      <div class="block-question">Какую комиссию платишь за эквайринг и переводы? Разница между классическим эквайрингом и СБП кажется мелочью. Но в масштабе оборота — это отдельная статья потерь.</div>
+      <div class="input-grid triple">
+        <div class="field">
+          <label>Оборот в месяц</label>
+          <div class="field-wrap">
+            <input type="text" id="turnover" placeholder="3 000 000" oninput="formatInput(this); calcBlock4()">
+            <span class="field-unit">₽</span>
+          </div>
+        </div>
+        <div class="slider-field">
+          <label>Текущая комиссия эквайринга</label>
+          <div class="slider-row">
+            <input type="range" id="acquiring" min="0.5" max="5" step="0.1" value="2.5" oninput="updateSliderF('acquiring','acquiringVal','%'); calcBlock4()">
+            <div class="slider-val" id="acquiringVal">2.5%</div>
+          </div>
+        </div>
+        <div class="slider-field">
+          <label>Комиссия СБП (для сравнения)</label>
+          <div class="slider-row">
+            <input type="range" id="sbp" min="0.1" max="1.5" step="0.1" value="0.4" oninput="updateSliderF('sbp','sbpVal','%'); calcBlock4()">
+            <div class="slider-val" id="sbpVal">0.4%</div>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px">СБП обычно 0.4–0.7%</div>
+        </div>
+      </div>
+      <div class="result-box" id="resultBox4" style="display:none">
+        <div class="result-box-icon">🏦</div>
+        <div>
+          <div class="result-box-label">Переплата банку в месяц</div>
+          <div class="result-box-amount" id="resAmount4">0 ₽</div>
+          <div class="result-box-explain" id="resExplain4"></div>
+        </div>
+      </div>
+      <button class="dontknow-btn" id="dk4" onclick="toggleDontKnow(4)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Не знаю эту статью расхода</button>
+      <div class="dontknow-alert" id="dka4">Если ты не знаешь свои банковские комиссии — ты уже переплачиваешь. Мы посчитали за тебя среднее по рынку.</div>
+      <button class="next-btn" onclick="completeBlock(4)" style="margin-top:16px">Понятно, дальше <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </div>
+  </div>
+
+  <!-- BLOCK 5: ВРЕМЯ -->
+  <div class="block" id="block5" onclick="toggleBlock(5)">
+    <div class="block-header">
+      <div class="block-num">5</div>
+      <div class="block-title-wrap">
+        <div class="block-title">Время собственника</div>
+        <div class="block-subtitle">Сколько стоит то, что ты делаешь сам вместо стратегии</div>
+      </div>
+      <div class="block-result zero" id="result5">не заполнен</div>
+      <svg class="block-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </div>
+    <div class="block-body" onclick="event.stopPropagation()">
+      <div class="block-question">Сколько часов в неделю тратишь на рутину, которую можно делегировать за 500 ₽/час? Если сам выставляешь счета или заказываешь воду в офис — твой бизнес платит за эту работу по ставке топ-менеджера.</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Желаемый доход в месяц</label>
+          <div class="field-wrap">
+            <input type="text" id="desiredSalary" placeholder="500 000" oninput="formatInput(this); calcBlock5()">
+            <span class="field-unit">₽</span>
+          </div>
+        </div>
+        <div class="slider-field">
+          <label>Часов на рутину в месяц</label>
+          <div class="slider-row">
+            <input type="range" id="routineHours" min="5" max="120" value="40" oninput="updateSlider('routineHours','routineHoursVal',' ч'); calcBlock5()">
+            <div class="slider-val" id="routineHoursVal">40 ч</div>
+          </div>
+        </div>
+      </div>
+      <div class="result-box" id="resultBox5" style="display:none">
+        <div class="result-box-icon">⏱️</div>
+        <div>
+          <div class="result-box-label">Стоимость потерянного времени в месяц</div>
+          <div class="result-box-amount" id="resAmount5">0 ₽</div>
+          <div class="result-box-explain" id="resExplain5"></div>
+        </div>
+      </div>
+      <button class="dontknow-btn" id="dk5" onclick="toggleDontKnow(5)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Не знаю эту статью расхода</button>
+      <div class="dontknow-alert" id="dka5">Если ты не знаешь, сколько стоит твоё время — ты точно тратишь его не туда. Мы посчитали за тебя среднее по рынку.</div>
+      <button class="next-btn" onclick="showFinal()" style="margin-top:16px">Показать итог <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </div>
+  </div>
+
+  <!-- FINAL RESULT -->
+  <div class="final-result" id="finalResult">
+    <div class="final-label">Результат диагностики</div>
+    <div class="final-big" id="finalAmount">0 ₽</div>
+    <div class="final-year">В год — это <strong id="finalYear">0 ₽</strong></div>
+    <div class="breakdown" id="breakdown"></div>
+
+    <div class="masterclass-block">
+      <div class="masterclass-text">
+        Знаю, что считать неприятно. Но если ты дошёл до конца — значит, тебе не всё равно, что происходит с твоими деньгами.
+        <br><br>
+        Одного калькулятора недостаточно. <strong>Предприниматель любого уровня обязан знать свои цифры.</strong> Ты можешь ошибаться в маркетинге, у тебя могут быть проблемы с командой — но в финансах ты обязан разбираться. Это не опция.
+        <br><br>
+        Мы с моим финдиром, который несколько лет назад вытащил мой бизнес из хаоса и убытков, подготовили мастер-класс. В нём ты получишь все шаблоны и таблицы, по которым мы работаем сами. Узнаешь все правила ведения финучёта и самые скользкие точки, где ты уже потерял деньги.
+        <br><br>
+        <strong>Бизнес не терпит финансовой слепоты. Он за неё наказывает.</strong> Не откладывай. 👇
+      </div>
+      <div class="masterclass-price">5 999 ₽</div>
+      <a href="https://t.me/business_school_zhdanov_bot?start=finans_rentgen" class="masterclass-cta-btn">
+        Оплатить мастер-класс
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+      <div class="masterclass-urgency">Разовый платёж · Доступ сразу после оплаты</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const losses = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const completed = { 1: false, 2: false, 3: false, 4: false, 5: false };
+  const dontKnow = { 1: false, 2: false, 3: false, 4: false, 5: false };
+  const defaults = { 1: 80000, 2: 95000, 3: 25000, 4: 42000, 5: 62500 };
+
+  // === FORMAT HELPERS ===
+  function fmt(n) {
+    if (!n || isNaN(n)) return '0 ₽';
+    return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+  }
+  function fmtNum(n) {
+    if (!n || isNaN(n)) return '0';
+    return Math.round(n).toLocaleString('ru-RU');
+  }
+  function fmtTable(n) {
+    if (n === null || n === undefined) return '—';
+    return Math.round(n).toLocaleString('ru-RU') + ' ₽';
+  }
+  function fmtPct(n) {
+    return n.toFixed(2).replace('.', ',') + ' %';
+  }
+
+  // Format input with thousand separators as user types
+  function formatInput(el) {
+    let pos = el.selectionStart;
+    let raw = el.value.replace(/[^\d]/g, '');
+    if (!raw) { el.value = ''; return; }
+    let formatted = parseInt(raw).toLocaleString('ru-RU');
+    let diff = formatted.length - el.value.length;
+    el.value = formatted;
+    el.setSelectionRange(pos + diff, pos + diff);
+  }
+  function getVal(id) {
+    let v = document.getElementById(id).value.replace(/[^\d]/g, '');
+    return parseFloat(v) || 0;
+  }
+
+  // === UI HELPERS ===
+  function toggleDontKnow(n) {
+    dontKnow[n] = !dontKnow[n];
+    const btn = document.getElementById('dk' + n);
+    const alert = document.getElementById('dka' + n);
+    if (dontKnow[n]) {
+      btn.classList.add('active');
+      alert.classList.add('visible');
+      losses[n] = defaults[n];
+      document.getElementById('result' + n).textContent = '≈ ' + fmt(defaults[n]).replace(' ₽','') + ' ₽ (среднее)';
+      document.getElementById('result' + n).className = 'block-result';
+    } else {
+      btn.classList.remove('active');
+      alert.classList.remove('visible');
+      losses[n] = 0;
+      document.getElementById('result' + n).textContent = 'не заполнен';
+      document.getElementById('result' + n).className = 'block-result zero';
+    }
+    updateTotal();
+  }
+
+  let marginal = 0.33;
+  let teamLossPct = -1; // -1 means not selected
+
+  function updateTotal() {
+    const total = Object.values(losses).reduce((a, b) => a + b, 0);
+    const el = document.getElementById('totalAmount');
+    const elY = document.getElementById('totalYear');
+    el.textContent = total > 0 ? fmt(total) : '— ₽';
+    el.className = 'total-amount' + (total === 0 ? ' zero' : '');
+    elY.textContent = total > 0 ? fmtNum(total * 12) + ' ₽' : '— ₽';
+    const done = Object.values(completed).filter(Boolean).length;
+    document.getElementById('progressText').textContent = done + ' / 5';
+    document.getElementById('progressBar').style.width = (done / 5 * 100) + '%';
+  }
+
+  function updateSlider(id, valId, suffix) {
+    document.getElementById(valId).textContent = document.getElementById(id).value + suffix;
+  }
+  function updateSliderF(id, valId, suffix) {
+    document.getElementById(valId).textContent = parseFloat(document.getElementById(id).value).toFixed(1) + suffix;
+  }
+
+  function toggleBlock(n) {
+    const el = document.getElementById('block' + n);
+    const isActive = el.classList.contains('active');
+    for (let i = 1; i <= 5; i++) document.getElementById('block' + i).classList.remove('active');
+    if (!isActive) el.classList.add('active');
+  }
+
+  function completeBlock(n) {
+    completed[n] = true;
+    document.getElementById('block' + n).classList.remove('active');
+    document.getElementById('block' + n).classList.add('completed');
+    updateTotal();
+    if (n < 5) toggleBlock(n + 1);
+  }
+
+  // === BLOCK 1: КОМАНДА ===
+  function selectTeamMode(pct, el) {
+    teamLossPct = pct;
+    document.querySelectorAll('#teamOptions .tax-opt').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+    calcBlock1();
+  }
+
+  function calcBlock1() {
+    if (dontKnow[1]) return;
+    const fot = getVal('fot');
+    if (teamLossPct < 0 || fot === 0) {
+      // Don't show result until both FOT and team mode are selected
+      losses[1] = 0;
+      document.getElementById('result1').textContent = 'не заполнен';
+      document.getElementById('result1').className = 'block-result zero';
+      document.getElementById('resultBox1').style.display = 'none';
+      updateTotal();
+      return;
+    }
+    const pct = teamLossPct / 100;
+    const loss = fot * pct;
+    losses[1] = loss;
+    document.getElementById('result1').textContent = fmt(loss);
+    document.getElementById('result1').className = 'block-result' + (loss === 0 ? ' zero' : '');
+    if (fot > 0) {
+      document.getElementById('resultBox1').style.display = 'flex';
+      document.getElementById('resAmount1').textContent = fmt(loss);
+      if (loss === 0) {
+        document.getElementById('resExplain1').innerHTML = 'Отлично! У тебя выстроены регламенты и KPI — потери на команде минимальны.';
+      } else {
+        document.getElementById('resExplain1').innerHTML =
+          `При ФОТ <strong>${fmt(fot)}</strong> — ${Math.round(pct*100)}% рабочего времени уходит вхолостую: уточнения, переделки, задачи теряются. Это <strong>${fmt(loss)} в месяц</strong>, которые ты платишь не за результат, а за хаос.`;
+      }
+    } else {
+      document.getElementById('resultBox1').style.display = 'none';
+    }
+    updateTotal();
+  }
+
+  // === BLOCK 2: ПРОДАЖИ ===
+  function calcMarginal() {
+    const price = getVal('price');
+    const cost = getVal('cost');
+    if (price > 0 && cost >= 0) {
+      marginal = (price - cost) / price;
+      document.getElementById('marginalVal').textContent = Math.round(marginal * 100) + '%';
+    }
+    calcBlock2();
+  }
+
+  function calcBlock2() {
+    if (dontKnow[2]) return;
+    const adBudget = getVal('adBudget');
+    const totalLeads = getVal('totalLeads');
+    const lostLeads = getVal('lostLeads');
+    const check = getVal('price') || 3000;
+
+    if (lostLeads === 0) {
+      losses[2] = 0;
+      document.getElementById('result2').textContent = '0 ₽';
+      document.getElementById('result2').className = 'block-result zero';
+      document.getElementById('resultBox2').style.display = 'flex';
+      document.getElementById('resAmount2').textContent = '0 ₽';
+      document.getElementById('resExplain2').innerHTML = 'Ноль потерянных лидов — отлично. Ни рубля не потеряно на этом этапе.';
+      updateTotal();
+      return;
+    }
+
+    // Потери = стоимость потерянных лидов (от рекламного бюджета) + недополученная прибыль
+    let costPerLead = totalLeads > 0 ? adBudget / totalLeads : 0;
+    let adLoss = costPerLead * lostLeads;
+    let profitLoss = lostLeads * check * marginal;
+    let loss = adLoss + profitLoss;
+
+    losses[2] = loss;
+    document.getElementById('result2').textContent = loss > 0 ? fmt(loss) : 'не заполнен';
+    document.getElementById('result2').className = 'block-result' + (loss === 0 ? ' zero' : '');
+    if (loss > 0) {
+      document.getElementById('resultBox2').style.display = 'flex';
+      document.getElementById('resAmount2').textContent = fmt(loss);
+      document.getElementById('resExplain2').innerHTML =
+        `<strong>${fmt(adLoss)}</strong> — стоимость рекламы на ${fmtNum(lostLeads)} потерянных лидов. ` +
+        `<strong>${fmt(profitLoss)}</strong> — недополученная прибыль с этих лидов. Дырявое ведро работает 24/7.`;
+    } else {
+      document.getElementById('resultBox2').style.display = 'none';
+    }
+    updateTotal();
+  }
+
+  // === BLOCK 3: ФИНУЧЁТ ===
+  function calcBlock3() {
+    if (dontKnow[3]) return;
+    const deb = getVal('debitorka');
+    const nel = getVal('nelikuid');
+    const rate = parseFloat(document.getElementById('depositRate').value) / 100;
+    const loss = (deb + nel) * (rate / 12);
+    losses[3] = loss;
+    document.getElementById('result3').textContent = loss > 0 ? fmt(loss) : 'не заполнен';
+    document.getElementById('result3').className = 'block-result' + (loss === 0 ? ' zero' : '');
+    if (deb + nel > 0) {
+      document.getElementById('resultBox3').style.display = 'flex';
+      document.getElementById('resAmount3').textContent = fmt(loss);
+      document.getElementById('resExplain3').innerHTML =
+        `<strong>${fmt(deb + nel)}</strong> заморожено в дебиторке и неликвиде. При ставке ${Math.round(rate*100)}% — это <strong>${fmt(loss)} в месяц</strong>, которые просто не работают.`;
+    } else {
+      document.getElementById('resultBox3').style.display = 'none';
+    }
+    updateTotal();
+  }
+
+  // === BLOCK 4: БАНК ===
+  function calcBlock4() {
+    if (dontKnow[4]) return;
+    const to = getVal('turnover');
+    const aq = parseFloat(document.getElementById('acquiring').value) / 100;
+    const sb = parseFloat(document.getElementById('sbp').value) / 100;
+    const loss = to * (aq - sb);
+    losses[4] = Math.max(0, loss);
+    document.getElementById('result4').textContent = losses[4] > 0 ? fmt(losses[4]) : 'не заполнен';
+    document.getElementById('result4').className = 'block-result' + (losses[4] === 0 ? ' zero' : '');
+    if (to > 0) {
+      document.getElementById('resultBox4').style.display = 'flex';
+      document.getElementById('resAmount4').textContent = fmt(losses[4]);
+      document.getElementById('resExplain4').innerHTML =
+        `При обороте <strong>${fmt(to)}</strong> разница между эквайрингом (${(aq*100).toFixed(1)}%) и СБП (${(sb*100).toFixed(1)}%) — это <strong>${fmt(losses[4])} в месяц</strong>, <strong>${fmt(losses[4]*12)} в год</strong>.`;
+    } else {
+      document.getElementById('resultBox4').style.display = 'none';
+    }
+    updateTotal();
+  }
+
+  // === BLOCK 5: ВРЕМЯ ===
+  function calcBlock5() {
+    if (dontKnow[5]) return;
+    const sal = getVal('desiredSalary');
+    const hrs = parseFloat(document.getElementById('routineHours').value) || 0;
+    const hourRate = sal / 160;
+    const ownerLoss = hourRate * hrs;
+    const delegateCost = hrs * 500;
+    losses[5] = ownerLoss;
+    document.getElementById('result5').textContent = losses[5] > 0 ? fmt(losses[5]) : 'не заполнен';
+    document.getElementById('result5').className = 'block-result' + (losses[5] === 0 ? ' zero' : '');
+    if (sal > 0) {
+      document.getElementById('resultBox5').style.display = 'flex';
+      document.getElementById('resAmount5').textContent = fmt(ownerLoss);
+      document.getElementById('resExplain5').innerHTML =
+        `Твой час стоит <strong>${fmtNum(Math.round(hourRate))} ₽</strong>. ${hrs} часов в месяц на рутину = <strong>${fmt(ownerLoss)}</strong>. Нанять человека на эту же работу — <strong>${fmt(delegateCost)}</strong>. Разница — деньги, которые ты теряешь, не делегируя.`;
+    } else {
+      document.getElementById('resultBox5').style.display = 'none';
+    }
+    updateTotal();
+  }
+
+  // === FINAL ===
+  function showFinal() {
+    completeBlock(5);
+    const total = Object.values(losses).reduce((a, b) => a + b, 0);
+    document.getElementById('finalAmount').textContent = fmt(total);
+    document.getElementById('finalYear').textContent = fmtNum(total * 12) + ' ₽';
+
+    const names = ['Эффективность команды', 'Продажи и маркетинг', 'Финансовый учёт', 'Банк и эквайринг', 'Время собственника'];
+    const maxLoss = Math.max(...Object.values(losses));
+    const bd = document.getElementById('breakdown');
+    bd.innerHTML = '';
+    for (let i = 1; i <= 5; i++) {
+      const v = losses[i];
+      const pct = maxLoss > 0 ? (v / maxLoss * 100) : 0;
+      bd.innerHTML += `
+        <div class="breakdown-item">
+          <div class="breakdown-dot ${v === 0 ? 'zero' : ''}"></div>
+          <div class="breakdown-name">${names[i-1]}</div>
+          <div class="breakdown-bar-wrap"><div class="breakdown-bar" style="width:${pct}%"></div></div>
+          <div class="breakdown-val ${v === 0 ? 'zero' : ''}">${v > 0 ? fmt(v) : '— ₽'}</div>
+        </div>`;
+    }
+    const fr = document.getElementById('finalResult');
+    fr.classList.add('visible');
+    fr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  toggleBlock(1);
+  updateTotal();
+</script>
+</body>
+</html>
